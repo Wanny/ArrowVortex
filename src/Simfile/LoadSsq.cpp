@@ -168,6 +168,16 @@ static std::string GetStyleId(int numCols, int numPlayers) {
     return "dance-couple";
 }
 
+// Solo in SSQ: bits L, D, U, R, UL, UR
+// Solo in AV: columns L, UL, D, U, UR, R
+static const int SOLO_COL_MAP[6] = {0, 2, 3, 5, 1, 4};
+
+// In SSQ solo charts, UpRight uses bit 6 (0x40) and bit 5 is unused.
+// Move UpRight to bit 5 to have 6 consecutive bits.
+static uint8_t CompactSoloPanels(uint8_t panels) {
+    return static_cast<uint8_t>((panels & 0x1F) | ((panels & 0x40) >> 1));
+}
+
 bool LoadSsq(fs::path path, Simfile* sim) {
     bool success;
     std::vector<uint8_t> bytes = File::getBytes(path, &success);
@@ -241,28 +251,34 @@ bool LoadSsq(fs::path path, Simfile* sim) {
 
         std::vector<int> lastPos(numCols, 0);
 
+        bool isSolo = (numCols == 6 && numPlayers == 1);
+
         for (auto& ev : steps) {
             int row = PositionToRow(ev.position);
             uint8_t panels = ev.hasExtraData ? ev.extraPanels : ev.panels;
+            if (isSolo) panels = CompactSoloPanels(panels);
 
-            // Shock Note (Mines)
-            if ((panels & 0x0F) == 0x0F) {  // Pad 1
-                for (uint32_t col = 0; col < 4; ++col) {
-                    chart->notes.append({row, row, col, 0, NOTE_MINE, 192});
+            // Shock Note (Mines): They don't exist in SSQs with Solo steps.
+            if (!isSolo) {
+                if ((panels & 0x0F) == 0x0F) {  // Pad 1
+                    for (uint32_t col = 0; col < 4; ++col) {
+                        chart->notes.append({row, row, col, 0, NOTE_MINE, 192});
+                    }
+                    panels &= 0xF0;
                 }
-                panels &= 0xF0;
-            }
-            if ((panels & 0xF0) == 0xF0) {  // Pad 2
-                for (uint32_t col = 4; col < 8; ++col) {
-                    chart->notes.append({row, row, col, 0, NOTE_MINE, 192});
+                if ((panels & 0xF0) == 0xF0) {  // Pad 2
+                    for (uint32_t col = 4; col < 8; ++col) {
+                        chart->notes.append({row, row, col, 0, NOTE_MINE, 192});
+                    }
+                    panels &= 0x0F;
                 }
-                panels &= 0x0F;
             }
             if (panels == 0x00) continue;
 
             // Normal Notes
-            for (uint32_t col = 0; col < numCols; ++col) {
-                if (!(panels & (1 << col))) continue;
+            for (int bit = 0; bit < numCols; ++bit) {
+                if (!(panels & (1 << bit))) continue;
+                const int col = isSolo ? SOLO_COL_MAP[bit] : bit;
 
                 // Freeze Note - Marker for Hold end.
                 if (ev.hasExtraData && ev.extraInfo == 0x01) {
@@ -273,8 +289,8 @@ bool LoadSsq(fs::path path, Simfile* sim) {
                         lastPos[col] = 0;
                     }
                 } else {
-                    chart->notes.append(
-                        {row, row, col, 0, NOTE_STEP_OR_HOLD, 192});
+                    chart->notes.append({row, row, static_cast<uint32_t>(col),
+                                         0, NOTE_STEP_OR_HOLD, 192});
                     lastPos[col] = chart->notes.size();
                 }
             }
