@@ -30,6 +30,14 @@ struct BgChange {
     double rate;
 };
 
+/// Chunk of an SSQ file that is not interpreted by Arrow Vortex (start/end,
+/// background script...).
+/// Kept so that it can be written back when saving as SSQ.
+struct SsqChunk {
+    int16_t type, config;
+    std::vector<uint8_t> data;
+};
+
 /// Holds the simfile metadata.
 struct Simfile : NonCopyable {
     Simfile();
@@ -63,6 +71,8 @@ struct Simfile : NonCopyable {
     double previewLength = 0.0;
 
     bool isSelectable = false;
+
+    std::vector<SsqChunk> ssqChunks;
 };
 
 // Returns the abbreviation of the given simfile format.

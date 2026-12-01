@@ -39,6 +39,7 @@ bool SaveDwi(SAVE_ARGS);  // Defined in SaveDwi.cpp
 };  // namespace Dwi
 namespace Ssq {
 bool LoadSsq(LOAD_ARGS);  // Defined in LoadSsq.cpp
+bool SaveSsq(SAVE_ARGS);  // Defined in SaveSsq.cpp
 };  // namespace Ssq
 
 // ================================================================================================
@@ -214,6 +215,8 @@ bool SaveSimfile(const Simfile& sim, SimFormat format, bool backup) {
             return Osu::SaveOsu(&sim, backup);
         case SIM_DWI:
             return Dwi::SaveDwi(&sim, backup);
+        case SIM_SSQ:
+            return Ssq::SaveSsq(&sim, backup);
     };
     return false;
 }

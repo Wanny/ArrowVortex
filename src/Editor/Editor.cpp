@@ -76,12 +76,12 @@ struct DialogEntry {
 #define LOAD_FILTERS_COUNT 10
 static SDL_DialogFileFilter loadFilters[] = {
     {"Supported Media (*.sm, *.ssc, *.dwi, *.osu, *.ssq, *.ogg, *.mp3, *.wav)",
-     "sm;ssc;dwi;osu;ssq;ogg;mp3;wav"},
+     "sm;ssc;dwi;osu;ssq;csq;ogg;mp3;wav"},
     {"Stepmania/ITG (*.sm)", "sm"},
     {"Stepmania 5 (*.ssc)", "ssc"},
     {"Dance With Intensity (*.dwi)", "dwi"},
     {"Osu!mania (*.osu)", "osu"},
-    {"DDR (*.ssq)", "ssq"},
+    {"DDR (*.ssq, *.csq)", "ssq;csq"},
     {"Ogg Vorbis (*.ogg)", "ogg"},
     {"MP3 Audio (*.mp3)", "mp3"},
     {"Waveform (*.wav)", "wav"},
@@ -92,7 +92,7 @@ static SDL_DialogFileFilter loadFilters[] = {
 static SDL_DialogFileFilter saveFilters[] = {
     {"Stepmania/ITG (*.sm)", "sm"}, {"Stepmania 5 (*.ssc)", "ssc"},
     {"Osu!mania (*.osu)", "osu"},   {"Dance With Intensity (*.dwi)", "dwi"},
-    {"All Files (*.*)", "*"},
+    {"DDR (*.ssq)", "ssq"},         {"All Files (*.*)", "*"},
 };
 struct DialogSegment {
     Segment::Type type;
@@ -457,8 +457,8 @@ struct EditorImpl : public Editor, public InputHandler {
 
         // Make a list of loadable extensions, from high priority to low
         // priority.
-        static const char* extList[] = {".ssc", ".sm",  ".dwi", ".osu",
-                                        ".ssq", ".ogg", ".mp3", ".wav"};
+        static const char* extList[] = {".ssc", ".sm",  ".dwi", ".osu", ".ssq",
+                                        ".csq", ".ogg", ".mp3", ".wav"};
         const char** extEnd = extList + (ignoreAudio ? 5 : 8);
 
         // Check if the path is a directory.
@@ -623,6 +623,9 @@ struct EditorImpl : public Editor, public InputHandler {
                 case SIM_DWI:
                     filterIndex = 3;
                     break;
+                case SIM_SSQ:
+                    filterIndex = 4;
+                    break;
             };
 
             // Show the save file dialog.
@@ -650,11 +653,16 @@ struct EditorImpl : public Editor, public InputHandler {
                 case 3:
                     saveFmt = SIM_DWI;
                     break;
+                case 4:
+                    saveFmt = SIM_SSQ;
+                    break;
                 default:
                     if (ext == ".ssc") {
                         saveFmt = SIM_SSC;
                     } else if (ext == ".osu") {
                         saveFmt = SIM_OSU;
+                    } else if (ext == ".ssq" || ext == ".csq") {
+                        saveFmt = SIM_SSQ;
                     } else if (ext == ".dwi") {
                         saveFmt = SIM_DWI;
                     } else {

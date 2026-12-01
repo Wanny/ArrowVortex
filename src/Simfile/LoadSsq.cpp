@@ -309,6 +309,16 @@ bool LoadSsq(fs::path path, Simfile* sim) {
         break;
     }
 
+    // Keep the chunks that Vortex doesn't interpret, so SaveSsq can write them
+    // back untouched. The start/end chunk is not kept: it is regenerated every
+    // time the simfile is saved.
+    for (auto& c : chunks) {
+        if (c.chunkType == CHUNK_TIMINGS || c.chunkType == CHUNK_TRIGGERS ||
+            c.chunkType == CHUNK_STEPS || c.chunkType == CHUNK_META)
+            continue;
+        sim->ssqChunks.push_back({c.chunkType, c.config, c.data});
+    }
+
     return !sim->charts.empty();
 }
 

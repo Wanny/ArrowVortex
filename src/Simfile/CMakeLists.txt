@@ -8,6 +8,7 @@ list(APPEND INC
 	"SegmentList.h"
 	"Segments.h"
 	"Simfile.h"
+	"SsqWriteCore.h"
 	"Tempo.h"
 	"TimingData.h"
 )
@@ -24,6 +25,7 @@ list(APPEND SRC
 	"SaveDwi.cpp"
 	"SaveOsu.cpp"
 	"SaveSm.cpp"
+	"SaveSsq.cpp"
 	"SegmentGroup.cpp"
 	"SegmentList.cpp"
 	"Segments.cpp"
